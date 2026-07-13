@@ -71,6 +71,34 @@ function holderPlacement(el) {
   return "home";
 }
 
+// Both this component and discourse-whos-online render in the same plugin outlet.
+// Discourse does not guarantee the registration order of multiple connectors, so
+// only correct the order when both root elements are direct siblings in the
+// discovery list. Keeping the operation this narrow avoids affecting sidebar
+// widgets, other outlets, or the internals of either component.
+function ensureHomeBirthdaysBeforeOnline() {
+  const holders = document.querySelectorAll(
+    '[data-hbp-birthdays-today][data-hbp-placement="home"]'
+  );
+
+  for (const holder of holders) {
+    if (!holder.closest?.("#list-area")) continue;
+
+    const parent = holder.parentElement;
+    if (!parent) continue;
+
+    const children = Array.from(parent.children);
+    const onlineIndex = children.findIndex((child) =>
+      child.classList?.contains("online_users_widget")
+    );
+    const holderIndex = children.indexOf(holder);
+
+    if (onlineIndex !== -1 && holderIndex > onlineIndex) {
+      parent.insertBefore(holder, children[onlineIndex]);
+    }
+  }
+}
+
 function getUsername(user) {
   // Prefer the canonical username (preserves case) for `data-user-card`
   const raw = user?.username || user?.username_lower;
@@ -771,9 +799,24 @@ export default apiInitializer("0.11.1", (api) => {
   installUserCardClickHandler();
 
   updateAll();
+
+  // Connector roots can be inserted in either order. Correct it after the
+  // current DOM batch so both connectors have had a chance to render.
+  let orderTmr = null;
+  const scheduleOrder = () => {
+    if (orderTmr) return;
+    orderTmr = setTimeout(() => {
+      orderTmr = null;
+      ensureHomeBirthdaysBeforeOnline();
+    }, 0);
+  };
+
+  scheduleOrder();
+
   api.onPageChange(() => {
     closeBirthdaysOverlay({ restoreFocus: false });
     updateAll();
+    scheduleOrder();
   });
 
   // connectors can appear async
@@ -787,18 +830,30 @@ export default apiInitializer("0.11.1", (api) => {
   };
 
   const obs = new MutationObserver((mutations) => {
+    let birthdaysAdded = false;
+    let orderingTargetAdded = false;
+
     for (const m of mutations) {
       for (const node of m.addedNodes || []) {
         if (!(node instanceof HTMLElement)) continue;
-        if (
+
+        const containsBirthdays =
           node.matches?.("[data-hbp-birthdays-today]") ||
-          node.querySelector?.("[data-hbp-birthdays-today]")
-        ) {
-          schedule();
-          return;
+          node.querySelector?.("[data-hbp-birthdays-today]");
+        const containsOnline =
+          node.matches?.(".online_users_widget") ||
+          node.querySelector?.(".online_users_widget");
+
+        if (containsBirthdays) {
+          birthdaysAdded = true;
+          orderingTargetAdded = true;
         }
+        if (containsOnline) orderingTargetAdded = true;
       }
     }
+
+    if (birthdaysAdded) schedule();
+    if (orderingTargetAdded) scheduleOrder();
   });
   obs.observe(document.body, { childList: true, subtree: true });
 });
