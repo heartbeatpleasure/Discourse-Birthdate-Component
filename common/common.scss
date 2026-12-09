@@ -90,7 +90,8 @@
   align-self: flex-start;
   box-sizing: border-box;
   inline-size: var(--usercard-button-width, calc(2.3em + 2px));
-  block-size: var(--usercard-button-width, calc(2.3em + 2px));
+  /* Native action buttons are slightly shorter than their inline width. */
+  block-size: calc(var(--usercard-button-width, calc(2.3em + 2px)) - 2px);
   display: flex;
   align-items: center;
   justify-content: center;

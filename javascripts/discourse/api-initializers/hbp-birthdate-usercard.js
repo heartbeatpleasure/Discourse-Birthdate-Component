@@ -208,6 +208,7 @@ function buildAgeRow(ageLabel, age) {
   value.textContent = String(age);
 
   row.appendChild(label);
+  row.appendChild(document.createTextNode(" "));
   row.appendChild(value);
   return row;
 }
