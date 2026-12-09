@@ -83,21 +83,29 @@
   position: relative;
 }
 
-/* 🎂 icon */
-.user-card .hbp-birthday-icon {
-  position: absolute;
-  right: 0.35rem;
-  top: 0.25rem;
+/* Birthday indicator: a regular, non-interactive item in the native controls. */
+.user-card .usercard-controls > .hbp-birthday-control {
+  order: -1;
+  flex: 0 0 auto;
+  align-self: flex-start;
+  box-sizing: border-box;
+  inline-size: var(--usercard-button-width, calc(2.3em + 2px));
+  block-size: var(--usercard-button-width, calc(2.3em + 2px));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: var(--d-button-default-border, 1px solid var(--primary-low));
+  border-radius: var(--d-button-border-radius, 4px);
+  background: var(--d-button-default-bg-color, transparent);
+  cursor: default;
+}
 
+.user-card .hbp-birthday-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-
-  font-size: clamp(1.45rem, 3.2vw, 2rem);
+  font-size: 1.35em;
   line-height: 1;
-
-  pointer-events: none;
-  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
 }
 
 /* Confetti layer */
